@@ -1,0 +1,815 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no"/>
+<title>學生試卷</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:#f4f6fa;font-family:-apple-system,'Noto Sans TC',sans-serif;overflow:hidden}
+#app{display:flex;flex-direction:column;height:100vh;max-width:480px;margin:0 auto;background:#f4f6fa}
+.sb{background:#fff;padding:env(safe-area-inset-top,10px) 16px 6px;display:flex;justify-content:space-between;font-size:12px;color:#333;font-weight:500;min-height:30px}
+.pg{display:none;flex-direction:column;flex:1;overflow:hidden}
+.pg.on{display:flex}
+.hdr{background:#fff;padding:14px 16px;display:flex;align-items:center;gap:12px;border-bottom:1px solid #f0f0f0}
+.hdr h2{font-size:17px;font-weight:600;color:#111;flex:1}
+.back{font-size:22px;color:#333;cursor:pointer;padding:2px 6px;line-height:1}
+.sc{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:16px;display:flex;flex-direction:column;gap:12px}
+.hero{background:linear-gradient(135deg,#4a90e2,#2c6fcd);padding:28px 20px 32px;text-align:center}
+.hero h1{font-size:28px;font-weight:700;color:#fff;letter-spacing:2px}
+.hero p{font-size:13px;color:rgba(255,255,255,.8);margin-top:6px}
+.hero-grade{display:inline-block;background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.4);color:#fff;font-size:13px;padding:5px 14px;border-radius:20px;margin-top:10px;cursor:pointer}
+.card{background:#fff;border-radius:14px;padding:14px 16px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.card-title{font-size:13px;font-weight:600;color:#888;margin-bottom:10px}
+.stat-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat-box{background:#fff;border-radius:12px;padding:12px 8px;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.stat-box .n{font-size:22px;font-weight:700;color:#4a90e2}
+.stat-box .l{font-size:11px;color:#999;margin-top:2px}
+.grid2{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.func-btn{background:#fff;border-radius:13px;padding:16px 8px;display:flex;flex-direction:column;align-items:center;gap:7px;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.06);transition:transform .15s}
+.func-btn:active{transform:scale(.96)}
+.func-btn .ic{font-size:28px}
+.func-btn span{font-size:12px;font-weight:500;color:#333;text-align:center}
+.func-btn small{font-size:10px;color:#999;text-align:center}
+.subj-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.subj-ico{background:#fff;border-radius:13px;padding:16px 8px;display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.06);transition:transform .15s}
+.subj-ico:active{transform:scale(.96)}
+.subj-ico .si{font-size:30px}
+.subj-ico span{font-size:13px;font-weight:500;color:#333}
+.subj-ico small{font-size:11px;color:#999}
+.nav{background:#fff;border-top:1px solid #eee;display:flex;padding:8px 0 max(10px,env(safe-area-inset-bottom,10px))}
+.ni{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;padding:4px}
+.ni .ic{font-size:22px}
+.ni span{font-size:10px;color:#aaa}
+.ni.on span{color:#4a90e2}
+.btn-blue{background:#4a90e2;border:none;color:#fff;padding:14px;border-radius:12px;font-size:15px;font-weight:600;width:100%;cursor:pointer;transition:transform .15s}
+.btn-blue:active{transform:scale(.98)}
+.btn-ghost{background:#fff;border:1.5px solid #4a90e2;color:#4a90e2;padding:12px;border-radius:12px;font-size:14px;font-weight:500;width:100%;cursor:pointer}
+.btn-gray{background:#f0f0f0;border:none;color:#555;padding:12px;border-radius:12px;font-size:14px;font-weight:500;width:100%;cursor:pointer}
+.fbar{background:#fff;padding:10px 14px;display:flex;gap:10px;align-items:center;border-bottom:1px solid #f0f0f0;overflow-x:auto}
+.fbar::-webkit-scrollbar{display:none}
+.fdrop{display:flex;align-items:center;gap:4px;font-size:13px;color:#333;cursor:pointer;white-space:nowrap;padding:5px 0;flex-shrink:0}
+.fdrop.on{color:#4a90e2;font-weight:500}
+.fdrop .arr{font-size:10px;color:#aaa}
+.fdiv{width:1px;height:16px;background:#eee;flex-shrink:0}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:100;display:none;align-items:flex-end;justify-content:center}
+.overlay.on{display:flex}
+.sheet{background:#fff;border-radius:20px 20px 0 0;width:100%;max-width:480px;padding:20px 16px max(20px,env(safe-area-inset-bottom,20px));max-height:88vh;overflow-y:auto}
+.sheet-title{font-size:16px;font-weight:600;color:#111;margin-bottom:14px}
+.sheet-sec{font-size:12px;color:#999;margin:14px 0 8px;font-weight:600}
+.chip-wrap{display:flex;flex-wrap:wrap;gap:8px}
+.chip{padding:7px 16px;border-radius:8px;font-size:14px;border:1px solid #e5e5e5;background:#f8f8f8;color:#333;cursor:pointer}
+.chip.on{background:#ebf2fc;border-color:#4a90e2;color:#4a90e2;font-weight:500}
+.chip-half{width:calc(50% - 4px)}
+.sheet-btns{display:grid;grid-template-columns:1fr 2fr;gap:10px;margin-top:18px}
+.btn-reset{background:#f5f5f5;border:none;color:#666;padding:13px;border-radius:12px;font-size:15px;cursor:pointer}
+/* add sheet */
+.add-method-row{display:flex;gap:8px;margin-bottom:12px}
+.add-method-btn{flex:1;background:#f8f9fc;border:1.5px solid #e0e4ef;border-radius:12px;padding:14px 6px;display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;transition:all .15s}
+.add-method-btn.on{border-color:#4a90e2;background:#ebf2fc}
+.add-method-btn .mic{font-size:26px}
+.add-method-btn span{font-size:12px;font-weight:500;color:#555}
+.cap-preview{width:100%;border-radius:10px;max-height:180px;object-fit:cover;display:none;margin-top:10px}
+textarea.wi{width:100%;border:1.5px solid #e0e4ef;border-radius:10px;padding:12px;font-size:14px;color:#333;resize:none;font-family:inherit;outline:none;margin-top:4px}
+textarea.wi:focus{border-color:#4a90e2}
+.form-label{font-size:13px;font-weight:600;color:#555;margin-bottom:6px;display:block}
+select.form-sel{width:100%;border:1.5px solid #e0e4ef;border-radius:10px;padding:11px 12px;font-size:14px;color:#333;background:#fff;outline:none}
+select.form-sel:focus{border-color:#4a90e2}
+.ans-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ans-chip{padding:9px;border-radius:10px;border:1.5px solid #e0e4ef;background:#f8f8f8;font-size:14px;color:#333;cursor:pointer;text-align:center}
+.ans-chip.on{border-color:#4a90e2;background:#ebf2fc;color:#4a90e2;font-weight:500}
+/* wq */
+.wq-card{background:#fff;border-radius:13px;padding:14px 15px;box-shadow:0 1px 4px rgba(0,0,0,.06);margin-bottom:10px}
+.wq-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px}
+.wq-tags{display:flex;gap:5px;flex-wrap:wrap}
+.tag{font-size:11px;padding:2px 9px;border-radius:20px;font-weight:500}
+.t-math{background:#fff3cd;color:#7a5c00}.t-eng{background:#e8f4fd;color:#1a6fa8}
+.t-phy{background:#fce8e8;color:#a82020}.t-chem{background:#e8fce8;color:#1a7a20}
+.t-lang{background:#f0e8fc;color:#5a1a9a}.t-bio{background:#e8fcf0;color:#1a7a55}
+.t-geo{background:#fce8f0;color:#9a1a55}.t-hist{background:#fdf4e8;color:#8a5a00}
+.t-sci{background:#e8f0fc;color:#1a3a9a}.t-pol{background:#f8e8fc;color:#7a1a9a}
+.t-other{background:#f0f0f0;color:#555}.t-hard{background:#fee;color:#c00}
+.star{font-size:18px;cursor:pointer;line-height:1}
+.wq-img{width:100%;border-radius:8px;max-height:150px;object-fit:cover;margin-bottom:8px}
+.wq-q{font-size:14px;color:#222;line-height:1.55;font-weight:500;margin-bottom:7px}
+.wq-ans{font-size:12px;color:#888}.wq-ans b{color:#2a7a2a}
+.wq-foot{display:flex;justify-content:space-between;align-items:center;margin-top:9px;padding-top:9px;border-top:1px solid #f5f5f5;font-size:11px}
+.wq-date{color:#bbb}.wq-err{color:#c00}
+.ms-0{background:#fee;color:#c00}.ms-1{background:#fff3cd;color:#8a6000}.ms-2{background:#e8fce8;color:#1a6a20}
+.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1;gap:12px;padding:40px 20px;text-align:center}
+.empty p{font-size:15px;color:#bbb}
+/* quiz */
+.quiz-hdr{background:#4a90e2;padding:12px 16px 16px}
+.quiz-meta{display:flex;justify-content:space-between;color:#fff;font-size:13px;margin-bottom:10px}
+.qdots{display:flex;gap:4px}
+.qdot{height:4px;flex:1;border-radius:2px;background:rgba(255,255,255,.35)}
+.qdot.done,.qdot.cur{background:#fff}
+.q-card{background:#fff;border-radius:14px;padding:16px;box-shadow:0 1px 4px rgba(0,0,0,.08);margin-top:10px}
+.q-num{font-size:11px;color:#4a90e2;font-weight:600;margin-bottom:6px}
+.q-text{font-size:15px;color:#222;line-height:1.65;font-weight:500;margin-bottom:14px}
+.opt{width:100%;background:#f8f9fc;border:1.5px solid #e8eaf0;border-radius:11px;padding:11px 13px;text-align:left;cursor:pointer;font-size:14px;color:#333;display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.opt.correct{border-color:#2a7a2a;background:#e8fce8;color:#1a5a1a}
+.opt.wrong{border-color:#c44;background:#fee;color:#922}
+.opt-lbl{width:24px;height:24px;border-radius:50%;background:#4a90e2;color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;flex-shrink:0}
+.opt.correct .opt-lbl{background:#2a7a2a}
+.opt.wrong .opt-lbl{background:#c44}
+.exp{background:#fffbe6;border:1px solid #ffe58f;border-radius:10px;padding:11px 13px;font-size:13px;color:#7a5c00;line-height:1.6;display:none;margin-top:4px}
+/* result */
+.res-center{text-align:center;padding:24px 0 12px}
+.res-emoji{font-size:64px}
+.res-score{font-size:48px;font-weight:700;color:#4a90e2;margin-top:6px}
+.res-lbl{font-size:14px;color:#999;margin-top:4px}
+.res-detail{background:#fff;border-radius:13px;padding:14px 16px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.res-row{display:flex;justify-content:space-between;font-size:14px;padding:8px 0;border-bottom:1px solid #f5f5f5}
+.res-row:last-child{border:none}
+/* subject practice */
+.stab-row{display:flex;gap:6px;overflow-x:auto;padding:10px 14px;background:#fff;border-bottom:1px solid #f0f0f0}
+.stab-row::-webkit-scrollbar{display:none}
+.stab{flex-shrink:0;padding:7px 16px;border-radius:20px;font-size:13px;border:1.5px solid #e0e4ef;background:#f8f8f8;color:#555;cursor:pointer}
+.stab.on{background:#4a90e2;border-color:#4a90e2;color:#fff;font-weight:500}
+.ext-card{background:#fff;border-radius:13px;padding:14px 16px;box-shadow:0 1px 4px rgba(0,0,0,.06);display:flex;align-items:center;gap:12px;cursor:pointer;text-decoration:none;transition:transform .15s}
+.ext-card:active{transform:scale(.98)}
+.ext-icon{width:44px;height:44px;border-radius:10px;background:#ebf2fc;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0}
+.ext-info h4{font-size:14px;font-weight:500;color:#222}
+.ext-info p{font-size:12px;color:#999;margin-top:2px}
+.ext-arr{font-size:20px;color:#ccc;margin-left:auto}
+.sec-lbl{font-size:12px;font-weight:600;color:#aaa;padding:2px 0}
+/* grade picker */
+.grade-section{margin-bottom:2px}
+.grade-sec-title{font-size:12px;color:#999;font-weight:600;margin:10px 0 6px}
+.grade-chips{display:flex;flex-wrap:wrap;gap:6px}
+.grade-chip{padding:6px 13px;border-radius:8px;font-size:13px;border:1px solid #e5e5e5;background:#f8f8f8;color:#333;cursor:pointer}
+.grade-chip.on{background:#ebf2fc;border-color:#4a90e2;color:#4a90e2;font-weight:500}
+</style>
+</head>
+<body>
+<div id="app">
+<div class="sb"><span id="clock">9:41</span><span>📶 🔋</span></div>
+
+<!-- hidden real file inputs -->
+<input type="file" id="inp-cam" accept="image/*" capture="environment" style="display:none" onchange="handleFile(this,'cam')"/>
+<input type="file" id="inp-alb" accept="image/*" style="display:none" onchange="handleFile(this,'alb')"/>
+
+<!-- ══ HOME ══ -->
+<div class="pg on" id="pg-home">
+  <div class="hero">
+    <h1>學生試卷</h1>
+    <p>智能練習・每日進步</p>
+    <div class="hero-grade" id="grade-label" onclick="openGradePicker()">請選擇年級 ▾</div>
+  </div>
+  <div class="sc">
+    <div class="stat-row">
+      <div class="stat-box"><div class="n" id="s-total">0</div><div class="l">累積題數</div></div>
+      <div class="stat-box"><div class="n" id="s-pct">—</div><div class="l">正確率</div></div>
+      <div class="stat-box"><div class="n" id="s-wq">0</div><div class="l">錯題數</div></div>
+    </div>
+    <div class="card">
+      <div class="card-title">快速練習</div>
+      <div class="grid2">
+        <div class="func-btn" onclick="goQuizRandom()"><span class="ic">📝</span><span>隨機出題</span><small>依年級出題</small></div>
+        <div class="func-btn" onclick="show('pg-wrongbook')"><span class="ic">📖</span><span>錯題本</span><small>添加・複習</small></div>
+        <div class="func-btn" onclick="show('pg-subjects')"><span class="ic">📚</span><span>依科目練習</span><small>選擇科目</small></div>
+        <div class="func-btn"><span class="ic">📊</span><span>學習報告</span><small>進度分析</small></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">錯題本・科目總覽</div>
+      <div class="subj-grid" id="home-subj-grid"></div>
+    </div>
+  </div>
+  <div class="nav">
+    <div class="ni on" onclick="navTo(this,'pg-home')"><span class="ic">🏠</span><span>首頁</span></div>
+    <div class="ni" onclick="navTo(this,'pg-wrongbook')"><span class="ic">📖</span><span>錯題本</span></div>
+    <div class="ni" onclick="navTo(this,'pg-subjects')"><span class="ic">📚</span><span>科目</span></div>
+    <div class="ni"><span class="ic">👤</span><span>我的</span></div>
+  </div>
+</div>
+
+<!-- ══ SUBJECT PRACTICE ══ -->
+<div class="pg" id="pg-subjects">
+  <div class="hdr"><span class="back" onclick="back('pg-home')">←</span><h2>依科目練習</h2></div>
+  <div class="stab-row" id="stab-row"></div>
+  <div class="sc" id="subj-sc"></div>
+</div>
+
+<!-- ══ WRONG BOOK ══ -->
+<div class="pg" id="pg-wrongbook">
+  <div class="hdr"><span class="back" onclick="back('pg-home')">←</span><h2>錯題本</h2></div>
+  <div class="fbar">
+    <div class="fdrop on" onclick="buildSubjChips();openSheet('sheet-subj')"><span id="fd-subj-txt">全部</span><span class="arr">▾</span></div>
+    <div class="fdiv"></div>
+    <div class="fdrop" onclick="openSheet('sheet-master')"><span>熟練度</span><span class="arr">▾</span></div>
+    <div class="fdiv"></div>
+    <div class="fdrop" onclick="openSheet('sheet-time')"><span>收集時間</span><span class="arr">▾</span></div>
+    <div class="fdiv"></div>
+    <div class="fdrop" onclick="openSheet('sheet-filter')"><span>篩選</span><span class="arr">▾</span></div>
+  </div>
+  <div style="flex:1;display:flex;flex-direction:column;overflow:hidden">
+    <div style="flex:1;overflow-y:auto;padding:14px">
+      <div class="empty" id="wq-empty"><span style="font-size:52px;opacity:.25">📋</span><p>這裏空空如也，沒有錯題</p><button class="btn-blue" style="padding:10px 24px;width:auto" onclick="openAddSheet()">添加錯題</button></div>
+      <div id="wq-list" style="display:none"></div>
+    </div>
+    <div style="padding:12px 14px;background:#fff;border-top:1px solid #f0f0f0">
+      <button class="btn-blue" onclick="openAddSheet()">＋ 添加錯題</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ QUIZ ══ -->
+<div class="pg" id="pg-quiz"><div class="sc" id="quiz-sc" style="padding:14px"></div></div>
+
+<!-- ══ RESULT ══ -->
+<div class="pg" id="pg-result">
+  <div class="sc">
+    <div class="res-center">
+      <div class="res-emoji" id="res-emoji">🎉</div>
+      <div class="res-score" id="res-score">—</div>
+      <div class="res-lbl">答題完成！</div>
+    </div>
+    <div class="res-detail">
+      <div class="res-row"><span>正確率</span><span id="res-pct" style="color:#4a90e2;font-weight:700">—</span></div>
+      <div class="res-row"><span>答題時間</span><span id="res-time">—</span></div>
+      <div class="res-row"><span>年級</span><span id="res-grade" style="color:#4a90e2">—</span></div>
+      <div class="res-row"><span>答錯題已存入錯題本</span><span>✅</span></div>
+    </div>
+    <button class="btn-blue" onclick="goQuizRandom()">再來一份 📝</button>
+    <button class="btn-ghost" onclick="show('pg-home')">回到首頁</button>
+  </div>
+</div>
+
+<!-- ════ SHEET：添加錯題 ════ -->
+<div class="overlay" id="sheet-add" onclick="closeSheet('sheet-add')">
+  <div class="sheet" onclick.stop>
+    <div class="sheet-title">添加錯題</div>
+    <div class="add-method-row">
+      <div class="add-method-btn on" id="m-cam" onclick="selMethod('cam')"><span class="mic">📷</span><span>拍照</span></div>
+      <div class="add-method-btn" id="m-alb" onclick="selMethod('alb')"><span class="mic">🖼️</span><span>相簿</span></div>
+      <div class="add-method-btn" id="m-txt" onclick="selMethod('txt')"><span class="mic">✏️</span><span>手動輸入</span></div>
+    </div>
+
+    <!-- 拍照 -->
+    <div id="area-cam">
+      <button class="btn-blue" onclick="document.getElementById('inp-cam').click()">📷 開啟相機拍攝</button>
+      <img class="cap-preview" id="img-cam" src="" alt=""/>
+    </div>
+    <!-- 相簿 -->
+    <div id="area-alb" style="display:none">
+      <button class="btn-blue" onclick="document.getElementById('inp-alb').click()">🖼️ 從相簿選取</button>
+      <img class="cap-preview" id="img-alb" src="" alt=""/>
+    </div>
+    <!-- 手動輸入 -->
+    <div id="area-txt" style="display:none;flex-direction:column;gap:10px">
+      <div><label class="form-label">題目內容 *</label><textarea class="wi" id="txt-q" rows="3" placeholder="請輸入題目文字..."></textarea></div>
+      <div><label class="form-label">選項（每行一個，可留空）</label><textarea class="wi" id="txt-opts" rows="4" placeholder="選項A&#10;選項B&#10;選項C&#10;選項D"></textarea></div>
+      <div><label class="form-label">正確答案</label><textarea class="wi" id="txt-ans" rows="2" placeholder="輸入正確答案..."></textarea></div>
+      <div><label class="form-label">解析（選填）</label><textarea class="wi" id="txt-exp" rows="2" placeholder="輸入解題說明..."></textarea></div>
+    </div>
+
+    <!-- 共用欄位 -->
+    <div style="margin-top:14px;display:flex;flex-direction:column;gap:10px">
+      <div><label class="form-label">科目</label>
+        <select class="form-sel" id="add-subj">
+          <option value="math">數學</option><option value="eng">英語</option>
+          <option value="phy">物理</option><option value="chem">化學</option>
+          <option value="lang">語文</option><option value="bio">生物</option>
+          <option value="geo">地理</option><option value="hist">歷史</option>
+          <option value="sci">科學</option><option value="pol">政治</option>
+          <option value="other">其他</option>
+        </select>
+      </div>
+      <div><label class="form-label">熟練度</label>
+        <div class="ans-grid">
+          <div class="ans-chip on" data-g="addm" data-v="0">未標記</div>
+          <div class="ans-chip" data-g="addm" data-v="1">不懂</div>
+          <div class="ans-chip" data-g="addm" data-v="2">略懂</div>
+          <div class="ans-chip" data-g="addm" data-v="3">懂了</div>
+        </div>
+      </div>
+    </div>
+    <div style="margin-top:16px;display:flex;gap:8px">
+      <button class="btn-gray" onclick="closeSheet('sheet-add')">取消</button>
+      <button class="btn-blue" onclick="submitWq()">確認添加</button>
+    </div>
+  </div>
+</div>
+
+<!-- 學科篩選 -->
+<div class="overlay" id="sheet-subj" onclick="closeSheet('sheet-subj')">
+  <div class="sheet" onclick.stop>
+    <div class="sheet-title">學科</div>
+    <div class="chip-wrap" id="subj-chips"></div>
+    <div style="margin-top:16px"><button class="btn-blue" onclick="confirmSubj()">確認</button></div>
+  </div>
+</div>
+
+<!-- 熟練度 -->
+<div class="overlay" id="sheet-master" onclick="closeSheet('sheet-master')">
+  <div class="sheet" onclick.stop>
+    <div class="sheet-title">熟練度篩選</div>
+    <div class="sheet-sec">熟練度</div>
+    <div class="chip-wrap">
+      <div class="chip on" data-g="master" data-v="all">全部</div>
+      <div class="chip" data-g="master" data-v="0">未標記</div>
+      <div class="chip" data-g="master" data-v="1">不懂</div>
+      <div class="chip" data-g="master" data-v="2">略懂</div>
+      <div class="chip" data-g="master" data-v="3">懂了</div>
+    </div>
+    <div class="sheet-sec">做錯次數</div>
+    <div class="chip-wrap">
+      <div class="chip on" data-g="wrong" data-v="all">全部</div>
+      <div class="chip" data-g="wrong" data-v="1">錯1次</div>
+      <div class="chip" data-g="wrong" data-v="2">錯2次</div>
+      <div class="chip" data-g="wrong" data-v="m">錯多次</div>
+    </div>
+    <div class="sheet-sec">做對次數</div>
+    <div class="chip-wrap">
+      <div class="chip on" data-g="right" data-v="all">全部</div>
+      <div class="chip" data-g="right" data-v="1">對1次</div>
+      <div class="chip" data-g="right" data-v="2">對2次</div>
+      <div class="chip" data-g="right" data-v="m">對多次</div>
+    </div>
+    <div class="sheet-sec">答案</div>
+    <div class="chip-wrap">
+      <div class="chip on" data-g="ans" data-v="all">全部</div>
+      <div class="chip" data-g="ans" data-v="has">有答案</div>
+      <div class="chip" data-g="ans" data-v="no">無答案</div>
+    </div>
+    <div style="margin-top:16px"><button class="btn-blue" onclick="closeSheet('sheet-master')">確認</button></div>
+  </div>
+</div>
+
+<!-- 收集時間 -->
+<div class="overlay" id="sheet-time" onclick="closeSheet('sheet-time')">
+  <div class="sheet" onclick.stop>
+    <div class="sheet-title">收集時間</div>
+    <div class="chip-wrap">
+      <div class="chip on" data-g="time" data-v="all">全部</div>
+      <div class="chip" data-g="time" data-v="today">今日</div>
+      <div class="chip" data-g="time" data-v="week">本周</div>
+      <div class="chip" data-g="time" data-v="month">本月</div>
+      <div class="chip chip-half" data-g="time" data-v="custom">自定義</div>
+    </div>
+    <div class="sheet-sec">排序</div>
+    <div class="chip-wrap">
+      <div class="chip chip-half on" data-g="sort" data-v="desc">時間倒序</div>
+      <div class="chip chip-half" data-g="sort" data-v="asc">時間正序</div>
+    </div>
+    <div style="margin-top:16px"><button class="btn-blue" onclick="closeSheet('sheet-time')">確認</button></div>
+  </div>
+</div>
+
+<!-- 篩選 -->
+<div class="overlay" id="sheet-filter" onclick="closeSheet('sheet-filter')">
+  <div class="sheet" onclick.stop>
+    <div class="sheet-title">篩選</div>
+    <div class="sheet-sec">學科</div>
+    <div class="chip-wrap">
+      <div class="chip on" data-g="fs" data-v="all">全部</div>
+      <div class="chip" data-g="fs" data-v="math">數學</div>
+      <div class="chip" data-g="fs" data-v="eng">英語</div>
+      <div class="chip" data-g="fs" data-v="phy">物理</div>
+      <div class="chip" data-g="fs" data-v="chem">化學</div>
+      <div class="chip" data-g="fs" data-v="lang">語文</div>
+      <div class="chip" data-g="fs" data-v="bio">生物</div>
+    </div>
+    <div class="sheet-sec">熟練度</div>
+    <div class="chip-wrap">
+      <div class="chip on" data-g="fm" data-v="all">全部</div>
+      <div class="chip" data-g="fm" data-v="0">未標記</div>
+      <div class="chip" data-g="fm" data-v="1">不懂</div>
+      <div class="chip" data-g="fm" data-v="2">略懂</div>
+      <div class="chip" data-g="fm" data-v="3">懂了</div>
+    </div>
+    <div class="sheet-sec">做錯次數</div>
+    <div class="chip-wrap">
+      <div class="chip on" data-g="fw" data-v="all">全部</div>
+      <div class="chip" data-g="fw" data-v="1">錯1次</div>
+      <div class="chip" data-g="fw" data-v="2">錯2次</div>
+      <div class="chip" data-g="fw" data-v="m">錯多次</div>
+    </div>
+    <div class="sheet-sec">收集時間</div>
+    <div class="chip-wrap">
+      <div class="chip on" data-g="ft" data-v="all">全部</div>
+      <div class="chip" data-g="ft" data-v="today">今日</div>
+      <div class="chip" data-g="ft" data-v="week">本周</div>
+      <div class="chip" data-g="ft" data-v="month">本月</div>
+    </div>
+    <div class="sheet-sec">排序</div>
+    <div class="chip-wrap">
+      <div class="chip chip-half on" data-g="fso" data-v="desc">時間倒序</div>
+      <div class="chip chip-half" data-g="fso" data-v="asc">時間正序</div>
+    </div>
+    <div class="sheet-sec">年級</div>
+    <div class="chip-wrap">
+      <div class="chip on" data-g="fgr" data-v="all">全部</div>
+      <div class="chip" data-g="fgr" data-v="elem">小學</div>
+      <div class="chip" data-g="fgr" data-v="jhs">國中</div>
+      <div class="chip" data-g="fgr" data-v="hs">高中</div>
+      <div class="chip" data-g="fgr" data-v="uni">大學</div>
+    </div>
+    <div class="sheet-sec">學期</div>
+    <div class="chip-wrap">
+      <div class="chip on" data-g="fse" data-v="all">全部</div>
+      <div class="chip" data-g="fse" data-v="s1">上學期</div>
+      <div class="chip" data-g="fse" data-v="s2">下學期</div>
+    </div>
+    <div class="sheet-btns">
+      <button class="btn-reset" onclick="resetFilter()">重置</button>
+      <button class="btn-blue" onclick="closeSheet('sheet-filter')">確認</button>
+    </div>
+  </div>
+</div>
+
+<!-- 年級選擇 -->
+<div class="overlay" id="sheet-grade" onclick="closeSheet('sheet-grade')">
+  <div class="sheet" onclick.stop>
+    <div class="sheet-title">選擇年級</div>
+    <div id="grade-picker"></div>
+    <div style="margin-top:16px"><button class="btn-blue" onclick="confirmGrade()">確認</button></div>
+  </div>
+</div>
+
+</div>
+<script>
+// ── DATA ──
+const SUBJS=[
+  {k:'math',name:'數學',ic:'📐',cls:'t-math'},{k:'eng',name:'英語',ic:'📗',cls:'t-eng'},
+  {k:'phy',name:'物理',ic:'⚗️',cls:'t-phy'},{k:'chem',name:'化學',ic:'🧪',cls:'t-chem'},
+  {k:'lang',name:'語文',ic:'✒️',cls:'t-lang'},{k:'bio',name:'生物',ic:'🧬',cls:'t-bio'},
+  {k:'geo',name:'地理',ic:'🌍',cls:'t-geo'},{k:'hist',name:'歷史',ic:'🏛',cls:'t-hist'},
+  {k:'sci',name:'科學',ic:'🔬',cls:'t-sci'},{k:'pol',name:'政治',ic:'📋',cls:'t-pol'},
+  {k:'other',name:'其他',ic:'📦',cls:'t-other'},
+];
+const GRADE_KEYS=[
+  {school:'小學',levels:['一年級','二年級','三年級','四年級','五年級','六年級'],bank:'elem'},
+  {school:'國中',levels:['一年級','二年級','三年級'],bank:'jhs'},
+  {school:'高中',levels:['一年級','二年級','三年級'],bank:'hs'},
+  {school:'大學',levels:['一年級','二年級','三年級','四年級'],bank:'uni'},
+];
+const EXT={
+  elem:[
+    {ic:'🌐',title:'Cool English 英語學習網',desc:'教育部國小英語線上題庫',url:'https://www.coolenglish.edu.tw/'},
+    {ic:'📘',title:'因材網（國小）',desc:'國小各科互動練習題',url:'https://adl.edu.tw/'},
+    {ic:'📚',title:'均一教育平台',desc:'小學數學、閱讀免費練習',url:'https://www.junyiacademy.org/'},
+  ],
+  jhs:[
+    {ic:'🌐',title:'行動學習網（國中）',desc:'國中會考歷年考古題線上測驗',url:'https://q.twstudy.com/'},
+    {ic:'📘',title:'因材網（國中）',desc:'國中各科練習題與診斷測驗',url:'https://adl.edu.tw/'},
+    {ic:'📚',title:'均一教育平台（國中）',desc:'國中數學、自然、社會免費練習',url:'https://www.junyiacademy.org/'},
+  ],
+  hs:[
+    {ic:'🌐',title:'行動學習網（高中）',desc:'學測・分科・統測考古題測驗',url:'https://q.twstudy.com/'},
+    {ic:'📘',title:'大考中心歷屆試題',desc:'學測・指考官方歷年試卷',url:'https://www.ceec.edu.tw/'},
+    {ic:'📚',title:'均一教育平台（高中）',desc:'高中數學、物理、化學練習',url:'https://www.junyiacademy.org/'},
+  ],
+  uni:[
+    {ic:'🌐',title:'考選部模擬試題',desc:'公職・國考各類模擬試題',url:'https://www.moex.gov.tw/'},
+    {ic:'📘',title:'學習吧',desc:'大學各科數位學習與測驗',url:'https://www.learnmode.net/'},
+    {ic:'📚',title:'暨大數位學習資源庫',desc:'大學學術資源與考試資料',url:'https://www.lib.ncnu.edu.tw/index.php/tw/2012-01-20-04-10-49/2012-03-01-01-32-29/195-2012-04-19-02-23-34.html'},
+  ],
+};
+const QB={
+  elem:[
+    {subj:'math',q:'32 + 45 = ？',opts:['75','77','76','78'],ans:1,exp:'32 + 45 = 77'},
+    {subj:'math',q:'小明有15顆蘋果，吃掉6顆，還剩幾顆？',opts:['8顆','9顆','10顆','7顆'],ans:1,exp:'15 - 6 = 9'},
+    {subj:'math',q:'8 × 7 = ？',opts:['54','56','52','58'],ans:1,exp:'8 × 7 = 56'},
+    {subj:'math',q:'一個正方形有幾個角？',opts:['3個','5個','4個','6個'],ans:2,exp:'正方形有4個直角。'},
+    {subj:'lang',q:'「春眠不覺曉」的下一句是？',opts:['處處聞啼鳥','夜來風雨聲','花落知多少','誰知盤中飧'],ans:0,exp:'春曉：春眠不覺曉，處處聞啼鳥。'},
+    {subj:'lang',q:'「龜」的注音是？',opts:['ㄒㄧㄝ','ㄍㄨㄟ','ㄐㄩ','ㄇㄠ'],ans:1,exp:'龜的注音是ㄍㄨㄟ。'},
+    {subj:'sci',q:'植物生長需要什麼？',opts:['只需水','陽光、水和空氣','只需陽光','只需土壤'],ans:1,exp:'植物需要陽光、水和空氣進行光合作用。'},
+    {subj:'sci',q:'一天有幾個小時？',opts:['12小時','20小時','24小時','48小時'],ans:2,exp:'一天 = 24小時。'},
+  ],
+  jhs:[
+    {subj:'math',q:'解方程式：2x + 6 = 14，x = ？',opts:['3','4','5','6'],ans:1,exp:'2x = 8，x = 4'},
+    {subj:'math',q:'三角形內角和為？',opts:['90°','180°','270°','360°'],ans:1,exp:'三角形三個內角之和恆為180°。'},
+    {subj:'phy',q:'光在真空中的速度約為？',opts:['3×10⁵ km/s','3×10⁸ m/s','3×10⁶ m/s','3×10⁴ km/s'],ans:1,exp:'光速約3×10⁸ m/s。'},
+    {subj:'chem',q:'水的化學式是？',opts:['H₂O₂','HO','H₂O','H₃O'],ans:2,exp:'水 = H₂O（2個氫+1個氧）。'},
+    {subj:'eng',q:'選出正確句子：',opts:["She don't like it.","She doesn't likes it.","She doesn't like it.","She not like it."],ans:2,exp:"第三人稱單數用 doesn't + 原形動詞。"},
+    {subj:'hist',q:'中華民國建立於哪一年？',opts:['1895','1911','1912','1949'],ans:2,exp:'中華民國1912年1月1日成立。'},
+    {subj:'bio',q:'光合作用在植物哪個胞器進行？',opts:['粒線體','核糖體','葉綠體','細胞核'],ans:2,exp:'葉綠體含葉綠素，負責光合作用。'},
+    {subj:'geo',q:'台灣最高的山是？',opts:['雪山','玉山','合歡山','大霸尖山'],ans:1,exp:'玉山海拔3952公尺，為台灣第一高峰。'},
+  ],
+  hs:[
+    {subj:'math',q:'sin²θ + cos²θ = ？',opts:['0','2','1','θ'],ans:2,exp:'畢氏恆等式：sin²θ + cos²θ = 1。'},
+    {subj:'math',q:'log₂8 = ？',opts:['2','4','3','8'],ans:2,exp:'2³ = 8，所以 log₂8 = 3。'},
+    {subj:'phy',q:'牛頓第二運動定律：F = ？',opts:['mv','ma','m/a','m+a'],ans:1,exp:'F = ma，力 = 質量 × 加速度。'},
+    {subj:'chem',q:'元素週期表第一個元素是？',opts:['氦 He','氫 H','鋰 Li','氖 Ne'],ans:1,exp:'氫（H）原子序1。'},
+    {subj:'bio',q:'DNA雙螺旋結構由誰發現？',opts:['達爾文','孟德爾','Watson與Crick','巴斯德'],ans:2,exp:'1953年，Watson與Crick發現DNA雙螺旋。'},
+    {subj:'eng',q:'"benevolent" means:',opts:['cruel','generous','angry','lazy'],ans:1,exp:'"Benevolent" = 仁慈的、善意的。'},
+    {subj:'hist',q:'第一次世界大戰爆發於哪一年？',opts:['1904','1914','1918','1939'],ans:1,exp:'一戰於1914年爆發，1918年結束。'},
+    {subj:'geo',q:'世界最長的河流是？',opts:['亞馬遜河','密西西比河','尼羅河','長江'],ans:2,exp:'尼羅河全長約6650公里。'},
+  ],
+  uni:[
+    {subj:'math',q:'∫x²dx = ？（不定積分）',opts:['2x','x³','x³/3 + C','3x²'],ans:2,exp:'冪次積分：∫xⁿdx = xⁿ⁺¹/(n+1) + C。'},
+    {subj:'math',q:'矩陣乘法 AB 是否一定等於 BA？',opts:['一定等於','不一定等於','永遠不等於','只有方陣相等'],ans:1,exp:'矩陣乘法不具交換律，AB ≠ BA。'},
+    {subj:'phy',q:'測不準原理由誰提出？',opts:['愛因斯坦','海森堡','薛丁格','波耳'],ans:1,exp:'海森堡1927年提出測不準原理。'},
+    {subj:'chem',q:'苯的分子式為？',opts:['C₆H₁₂','C₆H₆','C₆H₁₄','C₆H₅OH'],ans:1,exp:'苯（Benzene）= C₆H₆。'},
+    {subj:'eng',q:'"Epistemology" is the study of:',opts:['art','knowledge','government','organisms'],ans:1,exp:'"Epistemology" = 知識論。'},
+    {subj:'bio',q:'PCR技術全名是？',opts:['蛋白質鏈反應','聚合酶鏈式反應','多肽連接反應','磷酸鹽連反應'],ans:1,exp:'PCR = Polymerase Chain Reaction，用於DNA擴增。'},
+    {subj:'hist',q:'冷戰結束的標誌性事件是？',opts:['韓戰結束','柏林圍牆倒塌','越戰結束','蘇聯解體'],ans:1,exp:'1989年柏林圍牆倒塌，象徵冷戰終結。'},
+    {subj:'math',q:'歐拉公式 e^(iπ) + 1 = ？',opts:['1','2','0','-1'],ans:2,exp:'歐拉恆等式：e^(iπ) + 1 = 0。'},
+  ],
+};
+
+// ── STATE ──
+let curGrade=null,tempGrade=null;
+let curSubjFilter='all',tempSubj='all';
+let wqData=[],favSet=new Set();
+let addMethod='cam',addMaster=0;
+let imgData={cam:null,alb:null};
+let qIdx=0,qScore=0,qSec=0,qTimer=null,qAnswered=false;
+let curQBank=[];
+let totAns=0,totOk=0;
+let curPracticeBank='jhs';
+
+// ── NAV ──
+function show(id){document.querySelectorAll('.pg').forEach(p=>p.classList.remove('on'));document.getElementById(id).classList.add('on');}
+function back(id){show(id);}
+function navTo(el,id){document.querySelectorAll('.ni').forEach(n=>n.classList.remove('on'));el.classList.add('on');show(id);}
+
+// ── CLOCK ──
+function tick(){const d=new Date(),h=d.getHours(),m=d.getMinutes();const el=document.getElementById('clock');if(el)el.textContent=h+':'+(m<10?'0':'')+m;}
+tick();setInterval(tick,15000);
+
+// ── GRADE ──
+function openGradePicker(){
+  document.getElementById('grade-picker').innerHTML=GRADE_KEYS.map(g=>`
+    <div class="grade-section">
+      <div class="grade-sec-title">${g.school}</div>
+      <div class="grade-chips">${g.levels.map(lv=>`
+        <div class="grade-chip ${curGrade&&curGrade.school===g.school&&curGrade.level===lv?'on':''}"
+          onclick="selGrade('${g.school}','${lv}','${g.bank}',this)">${g.school}${lv}</div>`).join('')}
+      </div>
+    </div>`).join('');
+  openSheet('sheet-grade');
+}
+function selGrade(s,l,b,el){
+  document.querySelectorAll('.grade-chip').forEach(c=>c.classList.remove('on'));
+  el.classList.add('on');
+  tempGrade={school:s,level:l,bank:b,label:s+l};
+}
+function confirmGrade(){
+  if(tempGrade){
+    curGrade=tempGrade;
+    document.getElementById('grade-label').textContent=curGrade.label+' ▾';
+    const r=document.getElementById('res-grade');if(r)r.textContent=curGrade.label;
+    curPracticeBank=curGrade.bank;
+    buildPracticeTabs();renderPractice();
+  }
+  closeSheet('sheet-grade');
+}
+
+// ── HOME SUBJ GRID ──
+function buildHomeGrid(){
+  const el=document.getElementById('home-subj-grid');if(!el)return;
+  el.innerHTML=SUBJS.map(s=>{
+    const cnt=wqData.filter(d=>d.subj===s.k).length;
+    return `<div class="subj-ico" onclick="curSubjFilter='${s.k}';navTo(document.querySelectorAll('.ni')[1],'pg-wrongbook');renderWqList()">
+      <span class="si">${s.ic}</span><span>${s.name}</span><small>${cnt}題</small></div>`;
+  }).join('');
+}
+buildHomeGrid();
+
+// ── SUBJECT PRACTICE ──
+function buildPracticeTabs(){
+  const labels={elem:'小學',jhs:'國中',hs:'高中',uni:'大學'};
+  document.getElementById('stab-row').innerHTML=Object.keys(labels).map(k=>
+    `<div class="stab ${k===curPracticeBank?'on':''}" onclick="switchPractice('${k}',this)">${labels[k]}</div>`).join('');
+}
+function switchPractice(k,el){
+  curPracticeBank=k;
+  document.querySelectorAll('.stab').forEach(t=>t.classList.remove('on'));
+  el.classList.add('on');
+  renderPractice();
+}
+function renderPractice(){
+  const labels={elem:'小學',jhs:'國中',hs:'高中',uni:'大學'};
+  const bank=QB[curPracticeBank]||[];
+  const ext=EXT[curPracticeBank]||[];
+  const bySubj={};
+  bank.forEach(q=>{if(!bySubj[q.subj])bySubj[q.subj]=[];bySubj[q.subj].push(q);});
+  let h=`<div class="sec-lbl">📚 內建題庫・${labels[curPracticeBank]}程度</div>`;
+  h+=`<div class="subj-grid">`;
+  Object.entries(bySubj).forEach(([k,qs])=>{
+    const s=SUBJS.find(x=>x.k===k)||{ic:'📦',name:k};
+    h+=`<div class="subj-ico" onclick="startQuizSubj('${k}','${curPracticeBank}')">
+      <span class="si">${s.ic}</span><span>${s.name}</span><small>${qs.length}題</small></div>`;
+  });
+  h+=`</div>`;
+  h+=`<button class="btn-blue" style="margin-top:4px" onclick="startQuizBank('${curPracticeBank}')">🎲 全科隨機出題</button>`;
+  h+=`<div style="height:4px;background:#f0f0f0;border-radius:2px;margin:4px 0"></div>`;
+  h+=`<div class="sec-lbl">🌐 外部題庫・點擊前往網站練習</div>`;
+  ext.forEach(lk=>{
+    h+=`<a class="ext-card" href="${lk.url}" target="_blank" rel="noopener">
+      <div class="ext-icon">${lk.ic}</div>
+      <div class="ext-info"><h4>${lk.title}</h4><p>${lk.desc}</p></div>
+      <span class="ext-arr">›</span></a>`;
+  });
+  document.getElementById('subj-sc').innerHTML=h;
+}
+buildPracticeTabs();renderPractice();
+
+// ── SHEETS ──
+function openSheet(id){document.getElementById(id).classList.add('on');document.getElementById(id).querySelector('.sheet').onclick=e=>e.stopPropagation();}
+function closeSheet(id){document.getElementById(id).classList.remove('on');}
+
+// chip group toggle
+document.addEventListener('click',function(e){
+  const c=e.target.closest('.chip[data-g]');if(!c)return;
+  const g=c.dataset.g;
+  document.querySelectorAll(`.chip[data-g="${g}"]`).forEach(x=>x.classList.remove('on'));
+  c.classList.add('on');
+});
+document.addEventListener('click',function(e){
+  const c=e.target.closest('.ans-chip[data-g]');if(!c)return;
+  const g=c.dataset.g;
+  document.querySelectorAll(`.ans-chip[data-g="${g}"]`).forEach(x=>x.classList.remove('on'));
+  c.classList.add('on');
+  if(g==='addm')addMaster=parseInt(c.dataset.v)||0;
+});
+function resetFilter(){
+  document.querySelectorAll('#sheet-filter .chip[data-g]').forEach(c=>c.classList.toggle('on',c.dataset.v==='all'||c.dataset.v==='desc'));
+}
+
+// ── ADD WRONG QUESTION ──
+function openAddSheet(){
+  selMethod('cam');
+  imgData={cam:null,alb:null};
+  ['img-cam','img-alb'].forEach(id=>{const el=document.getElementById(id);if(el){el.src='';el.style.display='none';}});
+  ['txt-q','txt-opts','txt-ans','txt-exp'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+  addMaster=0;
+  document.querySelectorAll('.ans-chip[data-g="addm"]').forEach(c=>c.classList.toggle('on',c.dataset.v==='0'));
+  openSheet('sheet-add');
+}
+function selMethod(m){
+  addMethod=m;
+  ['cam','alb','txt'].forEach(x=>{
+    document.getElementById('m-'+x).classList.toggle('on',x===m);
+    const a=document.getElementById('area-'+x);
+    if(a) a.style.display=x===m?(x==='txt'?'flex':'block'):'none';
+  });
+}
+// REAL file input handler
+function handleFile(input,type){
+  const file=input.files[0];if(!file)return;
+  const reader=new FileReader();
+  reader.onload=function(e){
+    imgData[type]=e.target.result;
+    const img=document.getElementById('img-'+type);
+    if(img){img.src=e.target.result;img.style.display='block';}
+    // ensure sheet is open
+    openSheet('sheet-add');
+    selMethod(type==='cam'?'cam':'alb');
+  };
+  reader.readAsDataURL(file);
+  input.value='';
+}
+function submitWq(){
+  const subj=document.getElementById('add-subj').value;
+  const now=new Date();
+  const dateStr=`${now.getFullYear()}/${now.getMonth()+1}/${now.getDate()}`;
+  let q='',opts=[],ans=0,exp='',img=null;
+  if(addMethod==='cam'){
+    if(!imgData.cam){alert('請先拍攝照片！');return;}
+    img=imgData.cam;q='（拍照錯題）';
+  }else if(addMethod==='alb'){
+    if(!imgData.alb){alert('請先從相簿選取圖片！');return;}
+    img=imgData.alb;q='（相簿錯題）';
+  }else{
+    q=document.getElementById('txt-q').value.trim();
+    if(!q){alert('請輸入題目內容！');return;}
+    const raw=document.getElementById('txt-opts').value.trim();
+    opts=raw?raw.split('\n').map(s=>s.trim()).filter(Boolean):[];
+    const ansRaw=document.getElementById('txt-ans').value.trim();
+    ans=opts.indexOf(ansRaw);if(ans<0)ans=0;
+    exp=document.getElementById('txt-exp').value.trim();
+  }
+  wqData.unshift({id:Date.now(),subj,q,opts,ans,exp,date:dateStr,wrong:1,master:addMaster,fav:false,img});
+  updateStats();buildHomeGrid();renderWqList();
+  closeSheet('sheet-add');
+  alert('✅ 錯題已添加成功！');
+}
+
+// ── WQ LIST ──
+const ML=['未標記','不懂','略懂','懂了'];
+const MC=['ms-0','ms-0','ms-1','ms-2'];
+function renderWqList(){
+  const list=curSubjFilter==='all'?wqData:wqData.filter(d=>d.subj===curSubjFilter);
+  const lEl=document.getElementById('wq-list'),eEl=document.getElementById('wq-empty');
+  if(!list.length){lEl.style.display='none';eEl.style.display='flex';return;}
+  eEl.style.display='none';lEl.style.display='block';
+  lEl.innerHTML=list.map(d=>{
+    const s=SUBJS.find(x=>x.k===d.subj)||{cls:'t-other',name:'其他'};
+    return `<div class="wq-card">
+      <div class="wq-top">
+        <div class="wq-tags">
+          <span class="tag ${s.cls}">${s.name}</span>
+          ${d.wrong>=2?'<span class="tag t-hard">重複錯誤</span>':''}
+          <span class="tag ${MC[d.master]||'ms-0'}">${ML[d.master]||'未標記'}</span>
+        </div>
+        <span class="star" onclick="toggleFav(${d.id},this)">${favSet.has(d.id)?'⭐':'☆'}</span>
+      </div>
+      ${d.img?`<img class="wq-img" src="${d.img}" alt="錯題圖片"/>`:''}
+      <div class="wq-q">${d.q}</div>
+      ${d.opts&&d.opts.length?`<div class="wq-ans">正確答案：<b>${d.opts[d.ans]||'—'}</b></div>`:''}
+      ${d.exp?`<div class="wq-ans" style="margin-top:4px;color:#888">解析：${d.exp}</div>`:''}
+      <div class="wq-foot"><span class="wq-date">${d.date}</span><span class="wq-err">答錯${d.wrong}次</span></div>
+    </div>`;
+  }).join('');
+}
+function toggleFav(id,el){
+  if(favSet.has(id)){favSet.delete(id);el.textContent='☆';}else{favSet.add(id);el.textContent='⭐';}
+}
+
+// subject filter sheet
+function buildSubjChips(){
+  document.getElementById('subj-chips').innerHTML=
+    [{k:'all',name:'全部'},...SUBJS].map(s=>
+      `<div class="chip ${s.k===curSubjFilter?'on':''}"
+        onclick="tempSubj='${s.k}';document.querySelectorAll('#subj-chips .chip').forEach(c=>c.classList.remove('on'));this.classList.add('on')">${s.name||s.k}</div>`
+    ).join('');
+  tempSubj=curSubjFilter;
+}
+function confirmSubj(){
+  curSubjFilter=tempSubj;
+  document.getElementById('fd-subj-txt').textContent=curSubjFilter==='all'?'全部':(SUBJS.find(s=>s.k===curSubjFilter)||{name:curSubjFilter}).name;
+  renderWqList();closeSheet('sheet-subj');
+}
+
+// ── QUIZ ──
+function goQuizRandom(){startQ([...(curGrade?QB[curGrade.bank]:QB.jhs)].sort(()=>Math.random()-.5));}
+function startQuizBank(k){startQ([...QB[k]].sort(()=>Math.random()-.5));}
+function startQuizSubj(subj,k){
+  const bank=(QB[k]||QB.jhs).filter(q=>q.subj===subj);
+  if(!bank.length){alert('此科目暫無題目！');return;}
+  startQ([...bank].sort(()=>Math.random()-.5));
+}
+function startQ(bank){
+  curQBank=bank;qIdx=0;qScore=0;qSec=0;qAnswered=false;
+  clearInterval(qTimer);qTimer=setInterval(()=>qSec++,1000);
+  show('pg-quiz');renderQ();
+}
+function renderQ(){
+  qAnswered=false;
+  const q=curQBank[qIdx];
+  const labels=['A','B','C','D'];
+  const dots=curQBank.map((_,i)=>`<div class="qdot${i<qIdx?' done':i===qIdx?' cur':''}"></div>`).join('');
+  const s=SUBJS.find(x=>x.k===q.subj)||{name:'練習'};
+  document.getElementById('quiz-sc').innerHTML=`
+    <div class="quiz-hdr">
+      <div class="quiz-meta"><span>${s.name}・${curGrade?curGrade.label:'練習'}</span><span id="qt">⏱ 0:00</span></div>
+      <div class="qdots">${dots}</div>
+    </div>
+    <div class="q-card">
+      <div class="q-num">第 ${qIdx+1} 題 / 共 ${curQBank.length} 題</div>
+      <div class="q-text">${q.q}</div>
+      ${q.opts.map((o,i)=>`<button class="opt" id="qo${i}" onclick="ansQ(${i})"><span class="opt-lbl">${labels[i]}</span>${o}</button>`).join('')}
+      <div class="exp" id="qexp">💡 ${q.exp}</div>
+    </div>
+    <button class="btn-blue" id="qnext" style="display:none;margin-top:10px" onclick="nextQ()">下一題 →</button>`;
+  clearInterval(window._qt);
+  window._qt=setInterval(()=>{const el=document.getElementById('qt');if(el){const m=Math.floor(qSec/60),s=qSec%60;el.textContent='⏱ '+m+':'+(s<10?'0':'')+s;}},500);
+}
+function ansQ(i){
+  if(qAnswered)return;qAnswered=true;
+  const q=curQBank[qIdx];totAns++;
+  for(let j=0;j<q.opts.length;j++){
+    const b=document.getElementById('qo'+j);if(!b)continue;
+    if(j===q.ans)b.classList.add('correct');else if(j===i)b.classList.add('wrong');
+    b.style.pointerEvents='none';
+  }
+  if(i===q.ans){qScore++;totOk++;}
+  else{
+    const now=new Date();
+    const ex=wqData.find(d=>d.q===q.q);
+    if(ex)ex.wrong++;
+    else wqData.push({id:Date.now(),subj:q.subj,q:q.q,opts:q.opts,ans:q.ans,exp:q.exp,
+      date:`${now.getFullYear()}/${now.getMonth()+1}/${now.getDate()}`,wrong:1,master:0,fav:false,img:null});
+  }
+  document.getElementById('qexp').style.display='block';
+  const nb=document.getElementById('qnext');nb.style.display='block';
+  nb.textContent=qIdx<curQBank.length-1?'下一題 →':'查看結果 🎉';
+}
+function nextQ(){
+  qIdx++;
+  if(qIdx>=curQBank.length){
+    clearInterval(qTimer);clearInterval(window._qt);
+    const pct=Math.round(qScore/curQBank.length*100);
+    const emojis=['😢','😅','😊','😄','🎉'];
+    document.getElementById('res-emoji').textContent=emojis[Math.min(Math.floor(pct/25),4)];
+    document.getElementById('res-score').textContent=qScore+'/'+curQBank.length;
+    document.getElementById('res-pct').textContent=pct+'%';
+    const m=Math.floor(qSec/60),s=qSec%60;
+    document.getElementById('res-time').textContent=m+':'+(s<10?'0':'')+s;
+    updateStats();buildHomeGrid();renderWqList();
+    show('pg-result');
+  }else renderQ();
+}
+function updateStats(){
+  document.getElementById('s-total').textContent=totAns;
+  document.getElementById('s-pct').textContent=totAns?Math.round(totOk/totAns*100)+'%':'—';
+  document.getElementById('s-wq').textContent=wqData.length;
+}
+</script>
+</body>
+</html>
